@@ -1,0 +1,65 @@
+{
+  "点验位": "08-lease-expire-purge（下载租约过期清 / 租废闸）",
+  "日期": "2026-12-06",
+  "水位": "绿",
+  "库内水位键": "元.点验08水位 = 绿",
+  "钉死错码": "租约过期未清",
+  "租废条号前缀": "租废-",
+  "租约号前缀": "租约-",
+  "权威通道决策": "唯一活废态权威 = 暂存匣.态（在=活，废=废），由 lease_void_gate 在同一写事务票内 CAS 主写；租废簿只是同票写入的租废条凭证（按 件号+租约号 严格持条），不是第二套活废态。",
+  "联调四幕（scripts/点验08联调.py，对运行中的 uvicorn :12920 真实 HTTP，31 项断言全绿）": [
+    "未到期仍活：匣-0003 挂 60s 租约 租约-0011，扫废仅入「未到期」桶，件徽活、无租废条、闸判 未到期绿。",
+    "到期清件绿：匣-0002 注入 1s 短租约 租约-0012，等到废后 /api/租约核对 红、错码「租约过期未清」、装核对未齐；POST /api/租约扫废 同票清件，条号 租废-0013，重核通过、徽废，/api/装核对 总核对位转通过。",
+    "半写清残：匣-0015 / 租约-0016 故障注入裸条 租废-9101（件仍在），核对判「租废半写残」且徽仍活（禁假活）；POST /api/租废清残 前滚钉废并沿用 租废-9101（不双写），重开连接核验绿、徽废。",
+    "无条再活红：命名夹具 lease_void_leak（匣-0001/租约-0001，到期偏移-10s，无条仍在）独立库核对红且错码钉死，过闸抛 租废闸错误(错码=租约过期未清)，扫废后转绿。"
+  ],
+  "最终在线件列快照": [
+    {"件号": "匣-0002", "租约号": "租约-0012", "租废条号": "租废-0013", "活废态": "废", "闸判": "到期清件绿"},
+    {"件号": "匣-0003", "租约号": "租约-0011", "租废条号": "", "活废态": "活", "闸判": "未到期绿"},
+    {"件号": "匣-0015", "租约号": "租约-0016", "租废条号": "租废-9101", "活废态": "废", "闸判": "到期清件绿（半写前滚收口）"}
+  ],
+  "验证结果": {
+    "根目录pytest（/workspace/pytest.ini，import_mode=importlib 双树）": "29 passed（tests/ 四件 11 测 + backend/tests 18 测）",
+    "backend pytest（backend/pytest.ini）": "18 passed",
+    "四测直跑_根tests副本_系统python3": {
+      "test_到期清件绿.py": "2/2 通过 exit0",
+      "test_未到期仍活绿.py": "3/3 通过 exit0",
+      "test_租废半写清残.py": "3/3 通过 exit0",
+      "test_无租废条再活红.py": "3/3 通过 exit0"
+    },
+    "四测直跑_backend/tests副本_系统python3": "四份同样 2/2、3/3、3/3、3/3 全 exit0（与根副本 cmp 一致）",
+    "scripts/租约扫废对撞.py": "15/15 断言全绿 exit0（默认 2 真线程；--threads 4 同样 15/15；恰一赢家、余者幂等、单条、错码钉死、邻件隔离）",
+    "scripts/租废条半写.py": "20/20 断言全绿 exit0（R1 裸条前滚沿用 租废-9001、R2 废件补条、C 同票；含两次子进程重新开库拉起核验）",
+    "scripts/点验08联调.py": "31/31 断言全绿 exit0（真实 HTTP + 真实等待 + 直接半写注入 + 夹具红库）",
+    "frontend": "npm install 成功；npm run build 成功（31 modules，dist 产物含 App 新界面与徽标样式）"
+  },
+  "产物": [
+    "/workspace/backend/app/modules/下载租约过期清/lease_void_gate.py（租废工程袋单放，stdlib-only，不引用任何兄弟任务的料名与模块）",
+    "/workspace/fixtures/lease_void_ok.json",
+    "/workspace/fixtures/lease_void_leak.json",
+    "/workspace/backend/tests/conftest.py（lease_void_ok / lease_void_leak 命名 pytest 夹具）",
+    "/workspace/backend/tests/test_租废闸接线.py（HTTP 全链路 + 命名夹具）",
+    "/workspace/tests/test_到期清件绿.py 等四件点名测试（与 backend/tests 同文副本）",
+    "/workspace/scripts/租约扫废对撞.py、/workspace/scripts/租废条半写.py（与 backend/scripts 同文副本）",
+    "/workspace/scripts/点验08联调.py（与 backend/scripts 同文副本）",
+    "/workspace/backend/data/租约世代.json（租约世代导出，租约号与租废条号同排）",
+    "/workspace/点验08联调记录.json（31 项断言明细与每幕 JSON）",
+    "/workspace/点验08水位.json（本文件）"
+  ],
+  "复跑命令": [
+    "python3 tests/test_到期清件绿.py",
+    "python3 tests/test_未到期仍活绿.py",
+    "python3 tests/test_租废半写清残.py",
+    "python3 tests/test_无租废条再活红.py",
+    "python3 scripts/租约扫废对撞.py",
+    "python3 scripts/租废条半写.py",
+    "cd backend && ../.venv/bin/python -m pytest tests/ -q",
+    "cd /workspace && .venv/bin/python -m pytest -q",
+    "cd backend && ../.venv/bin/python -m uvicorn app.main:app --port 12920 & 然后 python3 scripts/点验08联调.py"
+  ],
+  "回翻方法": {
+    "api": "curl -X POST http://127.0.0.1:12920/api/清场归零  → 返回 {\"ok\":true,\"点验08水位\":\"0\"}",
+    "sql": "UPDATE 元 SET 值='0' WHERE 键='点验08水位';",
+    "语义": "清场归零清空 求解簿/暂存匣/解包阶/装册本/文件账/回滚楔/租约簿/租废簿 八表并把全局序号与半截脏归 0；元.短租约秒 保留 '2'，下次注入短租约仍可触发。回翻后重新跑联调/扫废，水位会再次按结果置 绿 或 红。"
+  }
+}

@@ -12,6 +12,11 @@ class 求解体(BaseModel):
     目标包: str = Field(default="包甲")
 
 
+class 租约注入体(BaseModel):
+    件号: str | None = None
+    租期秒: float | None = None
+
+
 @api.get("/情概况")
 def 情概况():
     return service.情概况()
@@ -55,3 +60,38 @@ def 提交装册():
 @api.post("/半截提交")
 def 半截提交():
     return service.半截提交()
+
+
+# ---------------------------------------------------------------------------
+# 08 下载租约过期清（租废闸）
+# ---------------------------------------------------------------------------
+
+
+@api.post("/租约注入")
+def 租约注入(body: 租约注入体):
+    return service.租约注入(body.件号, body.租期秒)
+
+
+@api.post("/租约扫废")
+def 租约扫废():
+    return service.租约扫废()
+
+
+@api.post("/租废清残")
+def 租废清残():
+    return service.租废清残()
+
+
+@api.get("/租废条")
+def 租废条(件号: str | None = None):
+    return service.租废条列表(件号)
+
+
+@api.get("/租约世代")
+def 租约世代():
+    return service.租约世代()
+
+
+@api.get("/租约核对")
+def 租约核对():
+    return service.租约核对()

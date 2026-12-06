@@ -211,3 +211,121 @@ th { color: var(--mute); font-weight: 600; }
   .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ops { grid-template-columns: 1fr; }
 }
+
+/* ===== 08 租约到期清件 / 租废闸 ===== */
+.lease-meter { border-left-color: #8a5a1e !important; }
+.lease-meter em { color: #8a5a1e; }
+
+.stage-head .hint,
+.hint {
+  color: var(--mute);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  margin: 0.4rem 0 0;
+}
+.hint code {
+  background: #e7eee9;
+  border: 1px solid var(--line);
+  padding: 0.05rem 0.35rem;
+  border-radius: 2px;
+  font-size: 0.82em;
+}
+
+/* 操作钮扩展：08 租约簇 */
+.op.lease { border-left-color: #8a5a1e; }
+.op.lease .op-k { color: #8a5a1e; }
+.op.lease.primary { background: var(--teal); border-color: var(--teal); color: #f4faf7; }
+.op.lease.primary .op-k { color: #bfe3d6; }
+.op.risk { border-left-color: var(--risk); }
+.op.risk .op-k { color: var(--risk); }
+.ops-lease { margin-top: 0.9rem; }
+
+/* 件徽：活/废严格同源，废绝不画活 */
+.徽 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.徽.live {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: #9bcbb8;
+}
+.徽.dead {
+  background: var(--risk-soft);
+  color: var(--risk);
+  border-color: #e0b19d;
+}
+.徽.unknown {
+  background: #ecefed;
+  color: var(--mute);
+  border-color: var(--line);
+}
+
+/* 件核表 */
+.board {
+  margin-top: 1.1rem;
+  border-top: 2px solid var(--ink);
+  padding-top: 0.9rem;
+  display: grid;
+  gap: 0.8rem;
+}
+.board-head h3 {
+  font-family: "Fraunces", "Noto Serif SC", Georgia, serif;
+  font-size: 1.12rem;
+  margin: 0;
+}
+table.件核 th, table.件核 td { white-space: nowrap; }
+table.件核 td.mono, .mono {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.86rem;
+}
+tr.row-dead td { background: rgba(155, 61, 31, 0.045); }
+
+.条态 {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+}
+.条态.has { background: var(--teal-soft); color: var(--teal); border-color: #9bcbb8; }
+.条态.none { background: var(--risk-soft); color: var(--risk); border-color: #e0b19d; }
+.条态.na { background: #eef1ef; color: var(--mute); }
+
+.判 {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.判.ok { background: var(--teal-soft); color: var(--teal); border-color: #9bcbb8; }
+.判.bad { background: var(--risk-soft); color: var(--risk); border-color: #e0b19d; }
+
+.attest code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  background: rgba(20, 34, 28, 0.07);
+  padding: 0.05rem 0.35rem;
+  border-radius: 2px;
+}
+.attest.bad code { background: rgba(155, 61, 31, 0.12); }
+
+.empty { color: var(--mute); font-size: 0.9rem; padding: 1rem 0.2rem; }
+.drill { margin-top: 1.1rem; }
+
+@media (max-width: 860px) {
+  table.件核 { font-size: 0.84rem; }
+  table.件核 th, table.件核 td { padding: 0.45rem 0.3rem; }
+}

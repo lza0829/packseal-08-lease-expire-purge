@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 from app.db import connect, rows
+from app.modules.下载租约过期清 import lease_void_gate as 租废闸
 
 
 def _now() -> str:
@@ -32,6 +33,8 @@ def 情概况() -> dict:
         "装册活": con.execute("SELECT COUNT(*) c FROM 装册本 WHERE 态='活'").fetchone()["c"],
         "文件挂": con.execute("SELECT COUNT(*) c FROM 文件账 WHERE 态='挂'").fetchone()["c"],
         "半截脏": con.execute("SELECT 值 FROM 元 WHERE 键='半截脏'").fetchone()["值"] == "1",
+        "租约数": con.execute("SELECT COUNT(*) c FROM 租约簿").fetchone()["c"],
+        "租废条": con.execute("SELECT COUNT(*) c FROM 租废簿").fetchone()["c"],
     }
     con.close()
     return g
@@ -45,6 +48,8 @@ def 列表(名: str) -> list[dict]:
         "装册本": "装册本",
         "文件账": "文件账",
         "回滚楔": "回滚楔",
+        "租约簿": "租约簿",
+        "租废簿": "租废簿",
     }.get(名)
     if not table:
         return []
@@ -58,25 +63,37 @@ def 装核对() -> dict:
     g = 情概况()
     半截 = g["半截脏"]
     齐 = (not 半截) and g["求解齐"] > 0 and g["暂存在"] > 0 and g["装册活"] > 0 and g["文件挂"] > 0
+    闸 = 租约核对()
+    # 08 租废闸红（到期仍活无条等）时，装核对整体不得判通过——装核对列同屏可核。
+    总齐 = 齐 and 闸["闸位"] == "通过"
     return {
-        "核对位": "通过" if 齐 else "未齐",
+        "核对位": "通过" if 总齐 else "未齐",
         "求解齐": g["求解齐"],
         "暂存在": g["暂存在"],
         "装册活": g["装册活"],
         "文件挂": g["文件挂"],
         "半截脏": 半截,
+        "租废闸位": 闸["闸位"],
+        "租废违规": 闸["违规"],
+        "件列": 闸["件列"],
+        "点验08水位": 闸.get("水位"),
     }
 
 
 def 清场归零() -> dict:
     con = connect()
-    for t in ("求解簿", "暂存匣", "解包阶", "装册本", "文件账", "回滚楔"):
+    for t in ("求解簿", "暂存匣", "解包阶", "装册本", "文件账", "回滚楔", "租约簿", "租废簿"):
         con.execute(f"DELETE FROM {t}")
     con.execute("UPDATE 元 SET 值='0' WHERE 键='半截脏'")
     con.execute("UPDATE 元 SET 值='0' WHERE 键='序号'")
+    con.execute(
+        "INSERT INTO 元(键,值) VALUES('点验08水位','0') "
+        "ON CONFLICT(键) DO UPDATE SET 值='0'"
+    )
+    con.execute("INSERT OR IGNORE INTO 元(键,值) VALUES('短租约秒','2')")
     con.commit()
     con.close()
-    return {"ok": True, "装册活": 0, "文件挂": 0}
+    return {"ok": True, "装册活": 0, "文件挂": 0, "点验08水位": "0"}
 
 
 def 求解一撮(目标包: str = "包甲") -> dict:
@@ -206,3 +223,67 @@ def 半截提交() -> dict:
     con.commit()
     con.close()
     return {"ok": True, "半截脏": True, "楔号": 楔号}
+
+
+# ---------------------------------------------------------------------------
+# 08 下载租约过期清（租废闸）服务面
+# ---------------------------------------------------------------------------
+
+def 租约注入(件号: str | None = None, 租期秒: float | None = None) -> dict:
+    """注入一张短租约；缺省挂最新在匣件，租期缺省取 元.短租约秒（seed=2s）。"""
+    con = 租废闸.打开库()
+    try:
+        回 = 租废闸.注入短租约(con, 件号=件号, 租期秒=租期秒)
+        return {"ok": True, **回}
+    except 租废闸.租废闸错误 as e:
+        return {"ok": False, "错码": e.错码, "信息": str(e)}
+    finally:
+        con.close()
+
+
+def 租约扫废() -> dict:
+    """到期扫废：同票钉废 + 写租废条；多线程对撞由 gate 的 IMMEDIATE+CAS 失败闭。"""
+    con = 租废闸.打开库()
+    try:
+        报告 = 租废闸.扫废(con)
+        return {"ok": 报告["ok"], **报告}
+    finally:
+        con.close()
+
+
+def 租废清残() -> dict:
+    """半写清残：把「条先写件未废 / 件已废条缺失」收成一致态。"""
+    con = 租废闸.打开库()
+    try:
+        报告 = 租废闸.清残(con)
+        return {"ok": 报告["ok"], **报告}
+    finally:
+        con.close()
+
+
+def 租废条列表(件号: str | None = None) -> dict:
+    con = 租废闸.打开库()
+    try:
+        return {"ok": True, "行": 租废闸.读租废条(con, 件号)}
+    finally:
+        con.close()
+
+
+def 租约世代() -> dict:
+    """导出租约世代（件号/世代/租约号/到期/租废条/活废态）。"""
+    con = 租废闸.打开库()
+    try:
+        return {"ok": True, **租废闸.导出租约世代(con)}
+    finally:
+        con.close()
+
+
+def 租约核对() -> dict:
+    """装核对件列的租废闸视角：件号、租废条有无、租约号、活废态。"""
+    con = 租废闸.打开库()
+    try:
+        核 = 租废闸.核对闸(con)
+        核["水位"] = 租废闸.读水位(con)
+        return {"ok": True, **核}
+    finally:
+        con.close()
